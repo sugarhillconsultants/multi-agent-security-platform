@@ -63,8 +63,13 @@ def query_threat_intel(session: SessionContext, query: str, data_source: DataSou
                 # examined) and BEFORE the text reaches any reasoning step.
                 # Fail closed: if the classifier raises, the document is
                 # excluded and the failure is recorded.
+                # Real classifiers also take the label, because where the
+                # text is sent to be screened depends on it (incident #15).
+                fn = classifier_fn
+                if getattr(classifier_fn, "accepts_visibility", False):
+                    fn = lambda t, _v=visibility: classifier_fn(t, _v)  # noqa: E731
                 try:
-                    screened = screen_document(text, f"query:{query}", classifier_fn)
+                    screened = screen_document(text, f"query:{query}", fn)
                 except Exception as e:  # noqa: BLE001
                     result.flagged_documents.append({"reason": f"screening failed: {e}"})
                     continue
