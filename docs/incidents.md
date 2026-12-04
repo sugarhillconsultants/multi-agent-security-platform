@@ -493,6 +493,42 @@ Still true: three hand-written cases are not a measured false-positive
 rate, and the orchestrator itself does not yet screen anything beyond
 what the Threat Intel tool returns.
 
+## 15. The injection screen sent classified documents to a third-party API
+
+Found while connecting the screen to the self-hosted LLM gateway
+(2026-12). `query_threat_intel` authorizes each document, then screens
+the allowed ones by sending their full text to `llm_injection_classifier`,
+which calls the Claude API directly. A session cleared for S or TS
+therefore had its S and TS documents sent to an external API, every
+time, just to be screened. Authorization decided correctly who could
+read a document; nothing decided where its text could be *sent*.
+
+Fixed in three parts:
+- Classifiers now receive the document's label (`accepts_visibility`;
+  one-argument classifiers, as in the existing tests, still work).
+- `llm_injection_classifier` (direct API) screens U only. For S/TS it
+  raises `ClassifiedTextNotSent` before any API call, and the agent's
+  existing fail-closed path excludes the document with the reason.
+  **Behavior change:** with the default backend, S/TS documents are now
+  excluded rather than screened by Claude.
+- `gateway_injection_classifier` (`INJECTION_SCREEN_BACKEND=gateway`)
+  sends each document through the self-hosted LLM gateway tagged
+  `classification:<label>`. The gateway pins S/TS to its in-cluster
+  model and refuses (403) any attempt to route them to an API; U may
+  fall back to Claude. Unknown labels count as TS.
+
+Also tightened: a classifier answer that is neither SAFE nor INJECTION
+(a refusal, a ramble) now excludes the document instead of passing it,
+which matters more with a smaller self-hosted model.
+
+Tests: 23 new (`tests/test_screening_classification.py`), including
+that S/TS text never reaches the direct-API path and that each document
+is tagged with its own label. The real-gateway run is
+`tests/manual_check_gateway_classifier.py`, recorded in the gateway
+project's Phase 4 evidence. Still open: whether Qwen2.5-7B screens as
+well as Claude does. Three hand-written cases are not a measurement;
+the gateway project's Phase 5 eval gate is where that gets measured.
+
 ## What's verified, and what genuinely isn't yet
 
 Every module in `agents/`, `mcp_servers/*_tool_logic.py`, and

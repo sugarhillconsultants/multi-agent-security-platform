@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from agents.session_registry import get_session
 from mcp_servers.threat_intel_tool_logic import query_threat_intel as _query_threat_intel_logic
-from guardrails.injection_screening import llm_injection_classifier
+from guardrails.injection_screening import select_classifier
 
 mcp_server = MCPServer("threat-intel-agent")
 
@@ -98,7 +98,10 @@ def query_threat_intel(query: str, session_id: str) -> dict:
     # to any reasoning step. On by default; set INJECTION_SCREEN=off only
     # for local runs without an API key. If the classifier fails, the
     # document is excluded (fail closed), not passed through.
-    classifier = None if os.environ.get("INJECTION_SCREEN", "on").lower() == "off" else llm_injection_classifier
+    # INJECTION_SCREEN_BACKEND=gateway screens through the self-hosted LLM
+    # gateway, which keeps S/TS text in the cluster; the default direct
+    # Claude API path screens U only and excludes S/TS (incident #15).
+    classifier = select_classifier()
     result = _query_threat_intel_logic(session, query, real_rag_data_source, classifier)
 
     return {

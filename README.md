@@ -85,6 +85,7 @@ active adversarial pressure, not just in isolated tests.
 | `mcp_servers/*_server.py` | MCP protocol wrappers around the above | **Yes** — run through the MCP Inspector over stdio, including a fail-closed refusal (#5); live data paths confirmed (#9–#11) |
 | `agents/orchestrator.py` | Deterministic multi-step dispatch + tracing | **Yes** — 2 tests |
 | `guardrails/injection_screening.py` | Prompt injection screening (integration logic + real classifier) | Integration: **yes**, 3 tests. Real LLM classifier: **run for real on 3 hand-written cases** (#4) — a first result, not a measured false-positive rate. Now called from `threat_intel_tool_logic.py` when a classifier is passed (and by default in the Threat Intel MCP server), failing closed |
+| `guardrails/llm_gateway.py` | Client for the [self-hosted LLM gateway](https://github.com/sugarhillconsultants/self-hosted-llm-platform); `INJECTION_SCREEN_BACKEND=gateway` screens each document there, tagged with its classification, so S/TS text stays on the in-cluster model (incident #15) | **Yes** — 23 tests against a fake gateway; live run in that project's Phase 4 evidence |
 | `tests/test_agents.py` | 30 tests, all passing | **Yes** |
 | `docs/architecture.md` | Full honest verified/unverified breakdown | — |
 | `docs/incidents.md` | 14 real findings from building this project (#12–#14 added after the first 11) | — |
